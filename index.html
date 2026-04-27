@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CashGuard | 
+Impulse Spending Interceptor</title>
+    <style>
+        * {
+            margin: 0;
+padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #eef2ff;
+display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            padding: 20px;
+}
+        .phone {
+            max-width: 380px;
+width: 100%;
+            background: #ffffff;
+            border-radius: 48px;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            position: relative;
+}
+        .status-bar {
+            padding: 14px 20px 6px 20px;
+background: white;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1e293b;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eef2ff;
+}
+        .main-header {
+            padding: 8px 20px 12px 20px;
+background: white;
+        }
+        .main-header h1 {
+            font-size: 28px;
+font-weight: 800;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+}
+        .badge {
+            background: #eef2ff;
+font-size: 10px;
+            font-weight: 500;
+            color: #2563eb;
+            padding: 4px 8px;
+            border-radius: 40px;
+}
+        .sub {
+            font-size: 12px;
+color: #64748b;
+            margin-top: 4px;
+        }
+        .guide-steps {
+            display: flex;
+background: #f8fafc;
+            margin: 8px 16px 0 16px;
+            border-radius: 60px;
+            padding: 6px 12px;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 500;
+}
+        .step {
+            display: flex;
+align-items: center;
+            gap: 6px;
+            color: #94a3b8;
+            transition: all 0.2s;
+        }
+        .step.active {
+            color: #2563eb;
+}
+        .step-dot {
+            width: 20px;
+height: 20px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #475569;
+}
+        .step.active .step-dot {
+            background: #2563eb;
+color: white;
+        }
+        .step-line {
+            width: 20px;
+height: 1px;
+            background: #cbd5e1;
+        }
+        .card {
+            background: white;
+margin: 12px 16px;
+            border-radius: 32px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.03);
+padding: 18px 16px;
+            border: 1px solid #eef2ff;
+        }
+        .stats-row {
+            display: flex;
+gap: 14px;
+        }
+        .stat-block {
+            flex: 1;
+background: #f8fafc;
+            border-radius: 28px;
+            padding: 16px 8px;
+            text-align: center;
+            transition: transform 0.2s;
+}
+        .stat-block:active { transform: scale(0.98);}
+        .stat-label {
+            font-size: 13px;
+color: #475569;
+            margin-bottom: 8px;
+        }
+        .stat-number {
+            font-size: 28px;
+font-weight: 800;
+            font-feature-settings: "tnum";
+            letter-spacing: -0.5px;
+        }
+        .intercept-number { color: #f97316;
+}
+        .count-number { color: #10b981;
+}
+        .record-header {
+            display: flex;
+justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 12px;
+        }
+        .record-list {
+            max-height: 240px;
+overflow-y: auto;
+        }
+        .record-item {
+            display: flex;
+justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f2f5;
+            animation: fadeSlideUp 0.25s ease;
+}
+        @keyframes fadeSlideUp {
+            from { opacity: 0;
+transform: translateY(8px);}
+            to { opacity: 1;
+transform: translateY(0);}
+        }
+        .record-merchant {
+            font-weight: 600;
+font-size: 14px;
+        }
+        .record-time {
+            font-size: 11px;
+color: #94a3b8;
+            margin-top: 4px;
+        }
+        .record-amount {
+            font-weight: 700;
+color: #f97316;
+        }
+        .empty-records {
+            text-align: center;
+color: #94a3b8;
+            padding: 24px 0;
+            font-size: 13px;
+        }
+        .btn-primary, .btn-outline {
+            transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+position: relative;
+            overflow: hidden;
+        }
+        .btn-primary:active, .btn-outline:active {
+            transform: scale(0.96);
+}
+        .ripple {
+            position: absolute;
+border-radius: 50%;
+            background: rgba(255,255,255,0.6);
+            transform: scale(0);
+            animation: rippleAnim 0.6s linear;
+            pointer-events: none;
+}
+        @keyframes rippleAnim {
+            to { transform: scale(4);
+opacity: 0; }
+        }
+        .btn-primary {
+            background: #2563eb;
+width: 100%;
+            border: none;
+            padding: 14px 0;
+            border-radius: 44px;
+            font-weight: 600;
+            font-size: 16px;
+            color: white;
+            cursor: pointer;
+box-shadow: 0 4px 8px rgba(37,99,235,0.25);
+        }
+        .btn-primary:hover { background: #1d4ed8;}
+        .btn-outline {
+            background: transparent;
+border: 1.5px solid #cbd5e1;
+            color: #334155;
+            width: 100%;
+            padding: 12px 0;
+            border-radius: 44px;
+            font-weight: 500;
+            margin-top: 10px;
+            cursor: pointer;
+}
+        .drawer {
+            position: fixed;
+bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            border-radius: 32px 32px 0 0;
+            padding: 24px 20px 30px;
+box-shadow: 0 -8px 30px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            max-width: 380px;
+margin: 0 auto;
+            right: 0;
+        }
+        .drawer.open { transform: translateY(0);
+}
+        .drawer h3 { margin-bottom: 20px; font-size: 20px;
+}
+        .setting-row { margin-bottom: 18px;
+}
+        .setting-row label { font-weight: 500; display: block; margin-bottom: 6px;
+}
+        .setting-row input, .setting-row select {
+            width: 100%;
+padding: 12px;
+            border-radius: 24px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+}
+        .tag-group {
+            display: flex;
+flex-wrap: wrap;
+            gap: 8px;
+            margin: 8px 0;
+        }
+        .tag {
+            background: #eef2ff;
+padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.1s;
+            user-select: none;
+}
+        .tag.active { background: #2563eb; color: white;
+}
+        .tag:active { transform: scale(0.95);}
+        .add-keyword {
+            display: flex;
+gap: 8px;
+            margin-top: 8px;
+        }
+        .add-keyword input {
+            flex: 1;
+padding: 10px;
+            border-radius: 40px;
+            border: 1px solid #cbd5e1;
+        }
+        .add-keyword button {
+            background: #2563eb;
+color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 0 16px;
+            font-weight: 600;
+            cursor: pointer;
+}
+        .cool-modal {
+            position: fixed;
+top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.2s, opacity 0.2s;
+        }
+        .cool-modal.active {
+            visibility: visible;
+opacity: 1;
+        }
+        .cool-card {
+            background: white;
+            width: 280px;
+            border-radius: 48px;
+            padding: 24px 20px 32px 20px;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.2s cubic-bezier(0.34, 1.2, 0.64, 1);
+        }
+        .cool-modal.active .cool-card {
+            transform: scale(1);
+}
+        .timer-ring {
+            position: relative;
+            width: 100px;
+            margin: 16px auto 30px auto;
+        }
+        .cool-buttons {
+            display: flex;
+gap: 12px;
+            margin-top: 20px;
+        }
+        .cool-buttons button {
+            flex: 1;
+padding: 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            transition: 0.1s;
+}
+        .cool-buttons button:active { transform: scale(0.96);}
+        .btn-confirm { background: #2563eb;
+color: white; }
+        .btn-reject { background: #fee2e2; color: #dc2626;
+}
+        .chart-svg {
+            width: 100%;
+height: 140px;
+            margin-top: 12px;
+        }
+        .toast-msg {
+            position: fixed;
+bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            background: #1e293b;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 60px;
+            font-size: 13px;
+            opacity: 0;
+transition: opacity 0.2s, transform 0.2s;
+            pointer-events: none;
+            z-index: 1200;
+            white-space: nowrap;
+}
+        .toast-msg.show {
+            opacity: 1;
+transform: translateX(-50%) scale(1);
+        }
+        footer { height: 20px;
+}
+    </style>
+</head>
+<body>
+<div class="phone">
+    <div class="status-bar"><span>0:41</span><span>📶 🔋 100%</span></div>
+    <div class="main-header">
+        <h1>CashGuard <span class="badge">Cooling Engine</span></h1>
+        <div class="sub">Intercept Impulse · Save Discipline</div>
+    </div>
+
+    <div class="guide-steps">
+        <div class="step" id="step1Guide"><span class="step-dot">1</span><span>Rules</span></div>
+        <div class="step-line"></div>
+        <div class="step" id="step2Guide"><span class="step-dot">2</span><span>Simulate</span></div>
+        <div class="step-line"></div>
+        <div class="step" id="step3Guide"><span class="step-dot">3</span><span>Cool Down</span></div>
+  
+  </div>
+
+    <div class="card">
+        <div class="stats-row">
+            <div class="stat-block">
+                <div class="stat-label">Intercepted (Month)</div>
+                <div class="stat-number intercept-number" id="totalIntercepted">$0</div>
+            </div>
+            <div class="stat-block">
+  
+              <div class="stat-label">Total Blocks</div>
+                <div class="stat-number count-number" id="totalCount">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="padding: 0 16px;">
+        <button class="btn-outline" id="openSettingsBtn">⚙️ Protection Rules</button>
+    </div>
+    
+    <div class="card">
+        <div class="record-header"><strong>🛡️ Intercept Records</strong><span style="font-size:11px; color:#aaa;">↻ Right-click to Undo</span></div>
+        <div class="record-list" id="recordList"><div class="empty-records">No blocks, spend wisely~</div></div>
+    </div>
+
+    <div class="card">
+        <strong>📊 Weekly Impulse Trend</strong>
+        <svg class="chart-svg" id="trendChart" viewBox="0 0 340 120"></svg>
+    </div>
+
+    <div style="padding: 0 16px;">
+        <button class="btn-primary" id="simulateBtn">💰 Simulate Transaction</button>
+    </div>
+    <footer></footer>
+
+    <div id="settingsDrawer" class="drawer">
+        <h3>⚙️ Protection Rules</h3>
+     
+   <div class="setting-row"><label>Single Limit ($)</label><input type="number" id="limitAmount" value="200" step="10"></div>
+        <div class="setting-row">
+            <label>Protection Hours</label>
+            <select id="timeStart">
+                <option value="0">00:00</option>
+                <option value="1">01:00</option>
+                <option value="2">02:00</option>
+                <option value="3">03:00</option>
+                <option value="4">04:00</option>
+                <option value="5">05:00</option>
+                <option value="6">06:00</option>
+                <option value="7">07:00</option>
+                <option value="8">08:00</option>
+                <option value="9">09:00</option>
+                <option value="10">10:00</option>
+                <option value="11">11:00</option>
+                <option value="12">12:00</option>
+                <option value="13">13:00</option>
+                <option value="14">14:00</option>
+                <option value="15">15:00</option>
+                <option value="16">16:00</option>
+                <option value="17">17:00</option>
+                <option value="18">18:00</option>
+                <option value="19">19:00</option>
+                <option value="20">20:00</option>
+                <option value="21">21:00</option>
+                <option value="22" selected>22:00</option>
+                <option value="23">23:00</option>
+            </select>
+            to
+            <select id="timeEnd">
+                <option value="0">00:00</option>
+                <option value="1">01:00</option>
+                <option value="2">02:00</option>
+                <option value="3">03:00</option>
+                <option value="4">04:00</option>
+                <option value="5">05:00</option>
+                <option value="6" selected>06:00</option>
+                <option value="7">07:00</option>
+                <option value="8">08:00</option>
+                <option value="9">09:00</option>
+                <option value="10">10:00</option>
+                <option value="11">11:00</option>
+                <option value="12">12:00</option>
+                <option value="13">13:00</option>
+                <option value="14">14:00</option>
+                <option value="15">15:00</option>
+                <option value="16">16:00</option>
+                <option value="17">17:00</option>
+                <option value="18">18:00</option>
+                <option value="19">19:00</option>
+                <option value="20">20:00</option>
+                <option value="21">21:00</option>
+                <option value="22">22:00</option>
+                <option value="23">23:00</option>
+            </select>
+        </div>
+        <div class="setting-row">
+            <label>Sensitive Keywords (Tap to Delete)</label>
+            <div class="tag-group" id="tagGroup"></div>
+            <div class="add-keyword">
+                <input type="text" id="newKeywordInput" placeholder="New keyword, e.g. Gaming" maxlength="20">
+       
+         <button id="addKeywordBtn">+ Add</button>
+            </div>
+            <div style="font-size:12px;
+color:#666; margin-top:6px;">💡 Rules apply instantly after saving</div>
+        </div>
+        <button class="btn-primary" id="saveRulesBtn" style="margin-top: 12px;">Save Rules</button>
+        <button class="btn-outline" id="closeDrawerBtn" style="margin-top: 8px;">Close</button>
+    </div>
+
+    <div id="coolingModal" class="cool-modal">
+        <div class="cool-card">
+            <div style="font-size: 44px;">🧊</div>
+            <h3>Cool down for 5m</h3>
+            <p style="font-size: 13px;
+color:#475569;">Possible impulse purchase detected.<br>Transaction temporarily frozen.</p>
+            <div class="timer-ring"><canvas id="timerCanvas" width="80" height="80"></canvas><div id="timerText" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 800; font-size: 20px;">05:00</div></div>
+            <div class="cool-buttons"><button class="btn-reject" id="rejectPayBtn">❌ Reject</button><button class="btn-confirm" id="confirmPayBtn">✅ Confirm</button></div>
+        </div>
+    </div>
+
+    <div id="toastMsg" class="toast-msg"></div>
+</div>
+
+<script>
+    // ---------- Data ----------
+    let totalIntercepted = 0;
+    let records = [];
+    let rules = {
+        singleLimit: 
+200,
+        protectStart: 22,
+        protectEnd: 6,
+        keywords: ["Game","Live","Shopping","Tip"]
+    };
+    let pendingTx = null;
+    let timerInterval = null;
+    let remainingSec = 300;
+
+    // DOM Elements
+    const totalSpan = document.getElementById('totalIntercepted');
+    const countSpan = document.getElementById('totalCount');
+    const recordListDiv = document.getElementById('recordList');
+    const simulateBtn = document.getElementById('simulateBtn');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+const drawer = document.getElementById('settingsDrawer');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const saveRulesBtn = document.getElementById('saveRulesBtn');
+    const limitInput = document.getElementById('limitAmount');
+    const timeStart = document.getElementById('timeStart');
+const timeEnd = document.getElementById('timeEnd');
+    const tagGroup = document.getElementById('tagGroup');
+    const newKeywordInput = document.getElementById('newKeywordInput');
+    const addKeywordBtn = document.getElementById('addKeywordBtn');
+    const coolingModal = document.getElementById('coolingModal');
+const rejectBtn = document.getElementById('rejectPayBtn');
+    const confirmBtn = document.getElementById('confirmPayBtn');
+    const toastMsg = document.getElementById('toastMsg');
+function showToast(text, duration = 2000) {
+        toastMsg.textContent = text;
+        toastMsg.classList.add('show');
+setTimeout(() => toastMsg.classList.remove('show'), duration);
+    }
+
+    function animateNumber(element, newValue, isMoney = true) {
+        const old = parseFloat(element.innerText.replace(/[^0-9.-]/g, '')) ||
+0;
+        if (old === newValue) return;
+        const duration = 400;
+        const startTime = performance.now();
+const update = (now) => {
+            const elapsed = now - startTime;
+const t = Math.min(1, elapsed / duration);
+            const current = old + (newValue - old) * t;
+if (isMoney) element.innerText = `$${current.toFixed(2)}`;
+            else element.innerText = Math.round(current).toString();
+            if (t < 1) requestAnimationFrame(update);
+else {
+                if (isMoney) element.innerText = `$${newValue.toFixed(2)}`;
+else element.innerText = newValue.toString();
+            }
+        };
+        requestAnimationFrame(update);
+}
+
+    function formatMoney(val) { return `$${val.toFixed(2)}`; }
+
+    function saveDataToLocal() {
+        localStorage.setItem('cashguard_total', totalIntercepted);
+localStorage.setItem('cashguard_records', JSON.stringify(records));
+        localStorage.setItem('cashguard_rules', JSON.stringify(rules));
+    }
+
+    function loadData() {
+        let t = localStorage.getItem('cashguard_total');
+if(t) totalIntercepted = parseFloat(t);
+        let r = localStorage.getItem('cashguard_records');
+        if(r) records = JSON.parse(r);
+        let ru = localStorage.getItem('cashguard_rules');
+        if(ru) rules = JSON.parse(ru);
+limitInput.value = rules.singleLimit;
+        timeStart.value = rules.protectStart;
+        timeEnd.value = rules.protectEnd;
+        renderKeywordTags();
+        updateUI(true);
+}
+
+    function renderKeywordTags() {
+        tagGroup.innerHTML = '';
+rules.keywords.forEach(kw => {
+            const span = document.createElement('span');
+            span.className = 'tag active';
+            span.setAttribute('data-keyword', kw);
+            span.textContent = kw;
+            span.addEventListener('click', (e) => {
+                e.stopPropagation();
+          
+      const idx = rules.keywords.indexOf(kw);
+                if(idx !== -1) rules.keywords.splice(idx, 1);
+                renderKeywordTags();
+                saveDataToLocal();
+                showToast(`Removed keyword: "${kw}"`);
+            });
+           
+ tagGroup.appendChild(span);
+        });
+if(rules.keywords.length === 0) {
+            let emptyHint = document.createElement('div');
+emptyHint.textContent = 'No keywords yet. Add some!';
+            emptyHint.style.color = '#aaa';
+            emptyHint.style.fontSize = '12px';
+            emptyHint.style.padding = '8px';
+            tagGroup.appendChild(emptyHint);
+}
+    }
+
+    function addNewKeyword() {
+        let newKw = newKeywordInput.value.trim();
+if(newKw === "") return;
+        if(rules.keywords.includes(newKw)) {
+            showToast("Keyword already exists");
+            return;
+}
+        rules.keywords.push(newKw);
+        renderKeywordTags();
+        newKeywordInput.value = '';
+        saveDataToLocal();
+        showToast(`Added keyword: "${newKw}"`);
+}
+
+    function updateUI(quiet = false) {
+        const newTotal = totalIntercepted;
+const newCount = records.length;
+        if (!quiet) {
+            animateNumber(totalSpan, newTotal);
+animateNumber(countSpan, newCount, false);
+        } else {
+            totalSpan.innerText = formatMoney(newTotal);
+countSpan.innerText = newCount.toString();
+        }
+        if(records.length === 0) recordListDiv.innerHTML = '<div class="empty-records">No interception records</div>';
+else {
+            recordListDiv.innerHTML = records.map((rec, idx) => `
+                <div class="record-item" data-index="${idx}">
+                    <div><div class="record-merchant">${escapeHtml(rec.merchant)}</div><div class="record-time">${rec.time}</div></div>
+                    <div class="record-amount">${formatMoney(rec.amount)}</div>
+                </div>
+     
+       `).join('');
+            document.querySelectorAll('.record-item').forEach(el => {
+                const idx = el.getAttribute('data-index');
+                el.addEventListener('contextmenu', (e) => { e.preventDefault(); removeRecord(idx); });
+                let timer;
+                el.addEventListener('touchstart', () => { timer = setTimeout(() => removeRecord(idx), 500); });
+      
+          el.addEventListener('touchend', () => clearTimeout(timer));
+            });
+}
+        drawChart();
+        saveDataToLocal();
+// Update highlight steps
+        const step1 = document.getElementById('step1Guide');
+        const step3 = document.getElementById('step3Guide');
+if(rules.keywords.length>0 || rules.singleLimit !== 200) step1.classList.add('active');
+        else step1.classList.remove('active');
+        if(records.length>0) step3.classList.add('active');
+        else step3.classList.remove('active');
+}
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+}
+
+    function removeRecord(idx) {
+        let i = parseInt(idx);
+if(!isNaN(i) && records[i]) {
+            totalIntercepted -= records[i].amount;
+            records.splice(i,1);
+            updateUI();
+showToast("Record removed", 1000);
+        }
+    }
+
+    function drawChart() {
+        const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let daily = new Array(7).fill(0);
+        const now = new Date();
+records.forEach(rec => {
+            let dateStr = rec.time.split(' ')[0];
+            let parts = dateStr.split('/');
+            if(parts.length === 2){
+                let month = parseInt(parts[0]), day = parseInt(parts[1]);
+                let recordDate = new Date(new Date().getFullYear(), month-1, day);
+        
+        let diff = Math.floor((now - recordDate)/(1000*3600*24));
+                if(diff>=0 && diff<7) daily[6-diff] += rec.amount;
+            }
+        });
+const maxV = Math.max(...daily, 1);
+        let svg = document.getElementById('trendChart');
+        svg.innerHTML = '';
+        let height = 120;
+for(let i=0;i<7;i++){
+            let barH = (daily[i]/maxV)*90;
+let x = i*45+8;
+            let rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+            rect.setAttribute("x", x);
+            rect.setAttribute("y", height - barH - 15);
+            rect.setAttribute("width", "28");
+            rect.setAttribute("height", barH);
+rect.setAttribute("fill", daily[i] > 0 ? "#f97316" : "#e2e8f0");
+            rect.setAttribute("rx", "6");
+            svg.appendChild(rect);
+            let text = document.createElementNS("http://www.w3.org/2000/svg","text");
+            text.setAttribute("x", x+10);
+            text.setAttribute("y", height-3);
+text.setAttribute("font-size", "8");
+            text.setAttribute("fill", "#475569");
+            text.textContent = days[i];
+            svg.appendChild(text);
+        }
+    }
+
+function getStatusBarTime() {
+        let statusBar = document.querySelector('.status-bar');
+        if(!statusBar) return null;
+        let timeText = statusBar.textContent.trim().split('\n')[0];
+        let parts = timeText.split(':');
+        if(parts.length === 2) {
+            let hour = parseInt(parts[0]);
+            let min = parseInt(parts[1]);
+            if(!isNaN(hour) && !isNaN(min)) return {hour, min};
+        }
+        return null;
+    }
+
+    function shouldTrigger(merchant, amount) {
+        // Condition 1: Amount exceeds limit
+        let condAmount = amount > rules.singleLimit;
+        
+        // Condition 2: Within protection time (using status bar time)
+        let condTime = false;
+        let timeData = getStatusBarTime();
+        if(timeData) {
+            let hour = timeData.hour;
+            let start = rules.protectStart, end = rules.protectEnd;
+            if(start > end) condTime = (hour >= start || hour < end);
+            else condTime = (hour >= start && hour < end);
+        }
+        
+        // Condition 3: Contains sensitive keyword
+        let condKeyword = false;
+        let lowerMer = merchant.toLowerCase();
+        for(let kw of rules.keywords) {
+            if(lowerMer.includes(kw.toLowerCase())) {
+                condKeyword = true;
+                break;
+            }
+        }
+        
+        // All three conditions must be satisfied
+        return condAmount && condTime && condKeyword;
+}
+
+    function drawTimerRing(percent) {
+        let canvas = document.getElementById('timerCanvas');
+        if(!canvas) return;
+let ctx = canvas.getContext('2d');
+        let size = 80, center = 40, radius = 34;
+        ctx.clearRect(0,0,size,size);
+        ctx.beginPath();
+        ctx.arc(center,center,radius,0,2*Math.PI);
+        ctx.strokeStyle = "#e2e8f0";
+ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.beginPath();
+        let angle = (percent * 2 * Math.PI) - Math.PI/2;
+        ctx.arc(center,center,radius, -Math.PI/2, angle);
+ctx.strokeStyle = "#2563eb";
+        ctx.stroke();
+    }
+
+    function startCooling(transaction) {
+        pendingTx = transaction;
+remainingSec = 300;
+        if(timerInterval) clearInterval(timerInterval);
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+            if(remainingSec <= 0) {
+                clearInterval(timerInterval);
+                rejectTransaction();
+            } else {
+                remainingSec--;
+             
+   updateTimerUI();
+            }
+        },1000);
+coolingModal.classList.add('active');
+    }
+
+    function updateTimerUI() {
+        let mins = Math.floor(remainingSec/60);
+let secs = remainingSec%60;
+        document.getElementById('timerText').innerHTML = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+        let percent = 1 - (remainingSec/300);
+        drawTimerRing(percent);
+}
+
+    function rejectTransaction() {
+        if(!pendingTx) return;
+let {merchant, amount} = pendingTx;
+        totalIntercepted += amount;
+        let now = new Date();
+        let timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${now.getMinutes().toString().padStart(2,'0')}`;
+records.unshift({merchant, amount, time: timeStr});
+        updateUI();
+        showToast(`🛡️ Intercepted $${amount.toFixed(2)}. Total success: ${records.length}`);
+        closeCooling();
+        pendingTx = null;
+}
+
+    function confirmTransaction() {
+        if(pendingTx) showToast(`✅ Transaction Approved: ${pendingTx.merchant} $${pendingTx.amount.toFixed(2)}`);
+        else showToast("No pending transaction");
+closeCooling();
+        pendingTx = null;
+    }
+
+    function closeCooling() {
+        if(timerInterval) clearInterval(timerInterval);
+coolingModal.classList.remove('active');
+    }
+
+    function simulate() {
+        let merchant = prompt("Merchant Name", "Late Night Takeout");
+if(!merchant) return;
+        let amountRaw = prompt("Transaction Amount ($)", "99");
+        if(amountRaw === null) return;
+        let amount = parseFloat(amountRaw);
+if(isNaN(amount) || amount<=0) { showToast("Please enter valid amount"); return; }
+        amount = Math.round(amount*100)/100;
+if(shouldTrigger(merchant, amount)) {
+            startCooling({merchant, amount});
+} else {
+            showToast(`✅ Safe transaction: ${merchant} ${formatMoney(amount)}`);
+}
+        document.getElementById('step2Guide').classList.add('active');
+    }
+
+    function saveRules() {
+        let newLimit = parseFloat(limitInput.value);
+if(isNaN(newLimit) || newLimit<=0) newLimit=200;
+        rules.singleLimit = newLimit;
+        rules.protectStart = parseInt(timeStart.value);
+        rules.protectEnd = parseInt(timeEnd.value);
+        saveDataToLocal();
+        showToast("Rules saved and applied");
+        drawer.classList.remove('open');
+        document.getElementById('step1Guide').classList.add('active');
+}
+
+    function addRipple(e) {
+        const btn = e.currentTarget;
+const ripple = document.createElement('span');
+        ripple.className = 'ripple';
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size/2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size/2}px`;
+btn.style.position = 'relative';
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+    }
+
+    // Event Bindings
+    openSettingsBtn.onclick = () => drawer.classList.add('open');
+closeDrawerBtn.onclick = () => drawer.classList.remove('open');
+    saveRulesBtn.onclick = saveRules;
+    simulateBtn.onclick = simulate;
+    rejectBtn.onclick = () => { if(pendingTx) rejectTransaction(); else closeCooling();
+};
+    confirmBtn.onclick = () => { if(pendingTx) confirmTransaction(); else closeCooling(); };
+    addKeywordBtn.addEventListener('click', addNewKeyword);
+newKeywordInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') addNewKeyword(); });
+
+    [simulateBtn, openSettingsBtn, saveRulesBtn, closeDrawerBtn, addKeywordBtn].forEach(btn => {
+        if(btn) btn.addEventListener('click', addRipple);
+    });
+// Example Data
+    if(!localStorage.getItem('cashguard_records')) {
+        records.push({merchant:"Late-night Live Stream Giveaway", amount:198, time:`${new Date().getMonth()+1}/${new Date().getDate()-1} 23:12`});
+records.push({merchant:"Gaming Skins Pack", amount:328, time:`${new Date().getMonth()+1}/${new Date().getDate()-2} 22:45`});
+        totalIntercepted = 198+328;
+    }
+    loadData();
+    setTimeout(()=>drawTimerRing(0),100);
+</script>
+</body>
+</html>
